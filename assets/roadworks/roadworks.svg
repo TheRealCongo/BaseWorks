@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>RoadWorks</title>
+<defs><linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.12"/></linearGradient></defs>
+<path d="M112,0 H400 A112,112 0 0 1 512,112 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="#0FA3A0"/>
+<path d="M112,0 H400 A112,112 0 0 1 512,112 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="url(#hl)"/>
+<path d="M84,430 C170,430 150,300 250,300 S330,170 428,96" fill="none" stroke="#FFFFFF" stroke-opacity="0.7" stroke-width="13" stroke-linecap="round" stroke-dasharray="0.1 26"/><circle cx="84" cy="430" r="15" fill="none" stroke="#FFFFFF" stroke-width="8"/><circle cx="428" cy="96" r="15" fill="#FFFFFF"/>
+<path transform="translate(91.0,160)" d="M17.0,175.0 V17.0 H72 A39.5,39.5 0 0 1 72,96 H17.0 M66,96 L128,175.0" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(245.0,160)" d="M10,17.0 L56,175.0 L88,72 L120,175.0 L166,17.0" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+
+
+</svg>

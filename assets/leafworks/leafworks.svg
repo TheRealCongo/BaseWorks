@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>LeafWorks</title>
+<defs><linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.12"/></linearGradient></defs>
+<path d="M112,0 H384 L512,128 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="#23A55A"/>
+<path d="M112,0 H384 L512,128 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="url(#hl)"/>
+
+<path transform="translate(101.0,160)" d="M17.0,17.0 V175.0 H118" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(235.0,160)" d="M10,17.0 L56,175.0 L88,72 L120,175.0 L166,17.0" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+
+<path d="M384,0 V104 A24,24 0 0 0 408,128 H512 Z" fill="#FFFFFF" fill-opacity="0.38"/>
+</svg>

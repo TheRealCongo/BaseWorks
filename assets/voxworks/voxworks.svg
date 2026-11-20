@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+<title>VoxWorks</title>
+<defs><linearGradient id="hl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.16"/><stop offset="0.55" stop-color="#FFFFFF" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity="0.12"/></linearGradient></defs>
+<path d="M112,0 H400 A112,112 0 0 1 512,112 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="#FF6A13"/>
+<path d="M112,0 H400 A112,112 0 0 1 512,112 V400 A112,112 0 0 1 400,512 H112 A112,112 0 0 1 0,400 V112 A112,112 0 0 1 112,0 Z" fill="url(#hl)"/>
+
+<path transform="translate(86.0,160)" d="M8,17.0 L75,175.0 L142,17.0" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+<path transform="translate(250.0,160)" d="M10,17.0 L56,175.0 L88,72 L120,175.0 L166,17.0" fill="none" stroke="#FFFFFF" stroke-width="34" stroke-linejoin="round" stroke-linecap="round"/>
+
+<rect x="123.0" y="397.0" width="14" height="14" rx="7" fill="#FFFFFF"/><rect x="151.0" y="389.0" width="14" height="30" rx="7" fill="#FFFFFF"/><rect x="179.0" y="380.0" width="14" height="48" rx="7" fill="#FFFFFF"/><rect x="207.0" y="391.0" width="14" height="26" rx="7" fill="#FFFFFF"/><rect x="235.0" y="376.0" width="14" height="56" rx="7" fill="#FFFFFF"/><rect x="263.0" y="386.0" width="14" height="36" rx="7" fill="#FFFFFF"/><rect x="291.0" y="394.0" width="14" height="20" rx="7" fill="#FFFFFF"/><rect x="319.0" y="382.0" width="14" height="44" rx="7" fill="#FFFFFF"/><rect x="347.0" y="390.0" width="14" height="28" rx="7" fill="#FFFFFF"/><rect x="375.0" y="397.0" width="14" height="14" rx="7" fill="#FFFFFF"/>
+</svg>

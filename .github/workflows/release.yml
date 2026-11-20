@@ -1,0 +1,127 @@
+name: Release
+
+# BaseWorks, the launcher for the Works apps. A v* tag (e.g. v1.1.0) builds it with Windows' own C# compiler, runs the
+# automated tests (build\HubTests.exe: everything on the runner, against their own local stand-in for GitHub), and makes a
+# GitHub release with the changelog section as its notes, BaseWorks.zip (one BaseWorks folder holding BaseWorks.exe,
+# WorksConnector.exe and LICENSE) and BaseWorks.zip.sha256. Installed copies of BaseWorks update themselves from the
+# latest release of this repo and check the download against the .sha256 file; they show the new CHANGELOG section once.
+# The tag is the version (v1.2.3 = 1.2.3), and CHANGELOG.md must have a "## <version>" section in plain words.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag to build and release again, e.g. v1.1.0'
+        required: true
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+
+      - name: Version
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = $env:TAG
+          if ($tag -notmatch '^v(\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?)$') { throw "Tag $tag isn't a version like v1.0.0." }
+          $version = $Matches[1]
+          $text = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## $([regex]::Escape($version))\b[^\n]*\n(.*?)(?=^## |\z)")
+          if (-not $m.Success -or -not $m.Groups[1].Value.Trim()) { throw "CHANGELOG.md has no '## $version' section." }
+          New-Item -ItemType Directory -Force out | Out-Null
+          $notes = $m.Groups[1].Value.Trim() + "`n`n" + 'Download BaseWorks.zip, unzip it and run BaseWorks\BaseWorks.exe. BaseWorks.zip.sha256 holds the SHA-256 of the zip. The build is not code-signed, so Windows SmartScreen may warn on first start: choose More info, then Run anyway.'
+          $notes | Set-Content -Encoding utf8 out/release-notes.md
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "BaseWorks $version"
+
+      - name: Build
+        shell: pwsh
+        run: ./build.ps1 -HubVersion $env:VERSION
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+
+      - name: Tests
+        shell: pwsh
+        run: |
+          ./build/HubTests.exe
+          if ($LASTEXITCODE) { throw "HubTests failed" }
+
+      - name: Package
+        shell: pwsh
+        # One BaseWorks folder holding the programs. A build never carries a BaseWorks.settings.json: BaseWorks makes its
+        # own the first time it opens. BaseWorks.zip.sha256 is the zip's SHA-256 in lowercase hex, two spaces and the file
+        # name (sha256sum format), which BaseWorks reads before it installs an update.
+        run: |
+          $dir = "out/BaseWorks"
+          New-Item -ItemType Directory -Force $dir | Out-Null
+          Copy-Item build/BaseWorks.exe, build/WorksConnector.exe, LICENSE $dir
+          foreach ($f in "$dir/BaseWorks.exe", "$dir/WorksConnector.exe") {
+            if ((Get-Item $f).VersionInfo.ProductVersion -ne $env:VERSION) { throw "$f isn't version $env:VERSION" }
+          }
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          [System.IO.Compression.ZipFile]::CreateFromDirectory((Resolve-Path $dir), "$PWD/out/BaseWorks.zip", [System.IO.Compression.CompressionLevel]::Optimal, $true)
+          $sha = (Get-FileHash out/BaseWorks.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          [System.IO.File]::WriteAllText("$PWD/out/BaseWorks.zip.sha256", "$sha  BaseWorks.zip`n")
+          Get-Item out/BaseWorks.zip, out/BaseWorks.zip.sha256 | Select-Object Name, Length
+          "sha256 $sha"
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+
+      - name: GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG out/BaseWorks.zip out/BaseWorks.zip.sha256 --clobber
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+            "Replaced BaseWorks.zip and BaseWorks.zip.sha256 on the existing $env:TAG release."
+          } else {
+            gh release create $env:TAG out/BaseWorks.zip out/BaseWorks.zip.sha256 --title "BaseWorks $env:VERSION" --notes-file out/release-notes.md --verify-tag
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Clean up past releases
+        # Past releases lose their files; their notes and tags stay (to roll back, run this workflow on the old tag).
+        # This release's files, drafts, newer pre-releases and builds of work not released yet stay.
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          THIS_TAG: ${{ env.TAG }}
+        run: |
+          repo="$GITHUB_REPOSITORY"
+          latest=$(gh api "repos/$repo/releases/latest" --jq '.tag_name + " " + .created_at') || exit 0
+          latest_tag=${latest% *}
+          latest_at=${latest#* }
+          echo "Keeping the files of $latest_tag and $THIS_TAG, drafts, newer pre-releases, and builds of work newer than $latest_tag."
+          gh api --paginate "repos/$repo/releases?per_page=100" --jq ".[] | select((.draft | not) and .created_at < \"$latest_at\" and .tag_name != \"$THIS_TAG\") | .tag_name as \$t | .assets[] | \"\(.id) \(\$t) \(.name)\"" |
+            while read -r id tag name; do
+              if gh api -X DELETE "repos/$repo/releases/assets/$id" > /dev/null; then echo "Removed $name from $tag"; else echo "::warning::Couldn't remove $name from $tag"; fi
+            done
+          gh api --paginate "repos/$repo/actions/artifacts?per_page=100" --jq '.artifacts[] | select(.expired | not) | "\(.id) \(.workflow_run.head_sha) \(.name)"' |
+            while read -r id sha name; do
+              # "ahead": the newest release contains this build's commit and has moved past it.
+              if [ "$(gh api "repos/$repo/compare/$sha...$latest_tag?per_page=1" --jq .status 2>/dev/null)" = ahead ]; then
+                if gh api -X DELETE "repos/$repo/actions/artifacts/$id" > /dev/null; then echo "Removed build $name ($sha)"; else echo "::warning::Couldn't remove build $name"; fi
+              fi
+            done
