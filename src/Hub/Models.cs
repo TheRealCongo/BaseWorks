@@ -1,8 +1,8 @@
-// CutWorks' optional AI models, for the question BaseWorks asks before it installs CutWorks: this PC's hardware, the
-// models it can run, and the download of the ones the user ticks into CutWorks' models folder (%APPDATA%\CutWorks\models,
-// which CutWorks reads and which updates and uninstalls never touch).
-// This copies CutWorks' src/models.js (keys, file names, sources and the hardware rules): keep the two in step.
-// Nothing breaks if they drift: CutWorks still offers any missing model the first time one of its tools needs it.
+// ClipWorks' optional AI models, for the question BaseWorks asks before it installs ClipWorks: this PC's hardware, the
+// models it can run, and the download of the ones the user ticks into ClipWorks' models folder (%APPDATA%\ClipWorks\models,
+// which ClipWorks reads and which updates and uninstalls never touch).
+// This copies ClipWorks' src/models.js (keys, file names, sources and the hardware rules): keep the two in step.
+// Nothing breaks if they drift: ClipWorks still offers any missing model the first time one of its tools needs it.
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -19,8 +19,8 @@ class AiModel {
 
 class AiNeed { public string Name; public bool Gpu; public double Ram; }
 
-// What CutWorks' tools need from the PC: the models on the graphics card need WebGPU from a real graphics card and about
-// 8 GB of memory; the rest run on the processor and need about 4 GB. Gpu is "ok", "software" or "none", as CutWorks' own
+// What ClipWorks' tools need from the PC: the models on the graphics card need WebGPU from a real graphics card and about
+// 8 GB of memory; the rest run on the processor and need about 4 GB. Gpu is "ok", "software" or "none", as ClipWorks' own
 // system check says it; RamGB < 0 means it couldn't be read.
 class Hardware {
   public string Gpu = "none", Card = "no graphics card found";
@@ -31,8 +31,8 @@ class Hardware {
   [DllImport("kernel32.dll")] static extern bool GlobalMemoryStatusEx([In, Out] MemoryStatusEx m);
   [DllImport("d3d12.dll")] static extern int D3D12CreateDevice(IntPtr adapter, int minimumFeatureLevel, ref Guid riid, IntPtr device);
 
-  // CutWorks asks Chromium for WebGPU, which BaseWorks can't. On Windows WebGPU runs on Direct3D 12, so a real graphics
-  // card plus a Direct3D 12 device at feature level 11.0 is the same answer in practice. CutWorks checks again when it runs.
+  // ClipWorks asks Chromium for WebGPU, which BaseWorks can't. On Windows WebGPU runs on Direct3D 12, so a real graphics
+  // card plus a Direct3D 12 device at feature level 11.0 is the same answer in practice. ClipWorks checks again when it runs.
   public static Hardware Check() {
     var hw = new Hardware();
     try { var m = new MemoryStatusEx(); if (GlobalMemoryStatusEx(m)) hw.RamGB = Math.Round(m.ullTotalPhys / 1073741824.0, 1); } catch (Exception) { }
@@ -70,7 +70,7 @@ static class StudioModels {
   };
 
   // Each file's SHA-256 is pinned (the sources are public repositories whose files can change, and the speech engine is a
-  // program): a download that doesn't match is thrown away. Updating a model means updating its hash here and in CutWorks'
+  // program): a download that doesn't match is thrown away. Updating a model means updating its hash here and in ClipWorks'
   // src/models.js.
   static string[] F(string file, string url, string sha256) { return new[] { file, url, sha256 }; }
 
@@ -114,7 +114,7 @@ static class StudioModels {
   };
 
   // Why this PC can't run the model's tool, in a few plain words; "" when it can. Memory counts as enough at three
-  // quarters of the figure, as in CutWorks (Windows reports less than is fitted when the graphics chip borrows some).
+  // quarters of the figure, as in ClipWorks (Windows reports less than is fitted when the graphics chip borrows some).
   public static string WhyNot(AiModel m, Hardware hw) {
     var n = Needs[m.Need];
     if (n.Gpu && hw.Gpu == "software") return "it needs a real graphics card, and this one has software graphics only.";
@@ -128,9 +128,9 @@ static class StudioModels {
     return true;
   }
 
-  // Downloads each missing file of the chosen models into dir, kept as .part until whole, as CutWorks does. With verify, a file
+  // Downloads each missing file of the chosen models into dir, kept as .part until whole, as ClipWorks does. With verify, a file
   // must match its pinned SHA-256 or it is thrown away (a test copy's local stand-ins are downloaded without). A model whose
-  // download fails or doesn't match is left out (CutWorks offers it again when its tool needs it); returns the names of those,
+  // download fails or doesn't match is left out (ClipWorks offers it again when its tool needs it); returns the names of those,
   // a mismatch saying so after the name. progress(label, got, total) is per file. Cancelling stops at once and leaves no
   // part file.
   public const string Changed = " (the file online isn't the one expected: its checksum differs)";

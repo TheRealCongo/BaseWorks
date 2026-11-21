@@ -1,6 +1,6 @@
 # BaseWorks
 
-One launcher for the Works apps: **CutWorks** (video editor), **RoadWorks** (whiteboard and roadmap), **VoxWorks** (calls
+One launcher for the Works apps: **ClipWorks** (video editor), **RoadWorks** (whiteboard and roadmap), **VoxWorks** (calls
 and voice notes to text), **LeafWorks** (documents and PDFs) and **CapWorks** (screen and game recording). It installs,
 updates and opens them from their public GitHub Releases. No account, no key, no server of its own.
 
@@ -35,10 +35,10 @@ The build is not code-signed yet, so Windows SmartScreen may warn on first start
   - The stdio bridges an app's own program runs for an AI app set up without BaseWorks (`mcp-stdio.js`,
     `roadworks-mcp.cjs`, `voxworks-mcp.cjs`, `leafworks-mcp.cjs` under `ELECTRON_RUN_AS_NODE`, no window) never count as
     the app being open. An update or uninstall ends them itself; they hold no work, and the AI app connects again.
-- **Installing CutWorks asks about its AI models first.** BaseWorks checks this PC's graphics card (WebGPU, through
-  Direct3D 12) and memory, and lists CutWorks' optional AI models; models this PC can't run are greyed out with the
-  reason. **CONFIRM** downloads CutWorks, then the ticked models, into `%APPDATA%\CutWorks\models`. The list in
-  `src\Hub\Models.cs` copies CutWorks' `src/models.js`, every file's SHA-256 pinned in both; a download that doesn't match
+- **Installing ClipWorks asks about its AI models first.** BaseWorks checks this PC's graphics card (WebGPU, through
+  Direct3D 12) and memory, and lists ClipWorks' optional AI models; models this PC can't run are greyed out with the
+  reason. **CONFIRM** downloads ClipWorks, then the ticked models, into `%APPDATA%\ClipWorks\models`. The list in
+  `src\Hub\Models.cs` copies ClipWorks' `src/models.js`, every file's SHA-256 pinned in both; a download that doesn't match
   is thrown away.
 - An app with no release yet shows **Coming soon** and switches to **Install** when its first release is published.
 - **BaseWorks updates itself** the same way, from the latest release of `TheRealCongo/BaseWorks`.
@@ -53,7 +53,7 @@ The build is not code-signed yet, so Windows SmartScreen may warn on first start
 
 - **The check.** `GET https://api.github.com/repos/TheRealCongo/<App>/releases/latest` with `Accept:
   application/vnd.github+json` and `User-Agent: BaseWorks/<version>` (GitHub refuses requests without one). The app's repo
-  is its Works name: CutWorks, RoadWorks, VoxWorks, LeafWorks, CapWorks, and BaseWorks for itself. The version is the
+  is its Works name: ClipWorks, RoadWorks, VoxWorks, LeafWorks, CapWorks, and BaseWorks for itself. The version is the
   release tag without its leading `v`.
 - **The files.** From the release's assets it takes `<App>.zip` and `<App>.zip.sha256`, reads the hex digest from the
   `.sha256` file (sha256sum format: the digest, two spaces, the file name) and downloads the zip, resuming a broken
@@ -72,8 +72,8 @@ The build is not code-signed yet, so Windows SmartScreen may warn on first start
 
 | Path | What |
 |---|---|
-| `src\Hub\` | BaseWorks: `Program.cs` (start, `--open`, `--ai-apps`), `HubForm.cs` (the window), `Core.cs` (settings, the GitHub Releases client, install, update, uninstall, closing apps, Works Connector, shortcuts, self-update), `AiApps.cs` (connecting AI apps), `Catalog.cs` (the apps), `Models.cs` (CutWorks' AI models and the hardware check) |
-| `src\Connector\Connector.cs` | Works Connector, the AI apps' way in to CutWorks, RoadWorks, VoxWorks and LeafWorks |
+| `src\Hub\` | BaseWorks: `Program.cs` (start, `--open`, `--ai-apps`), `HubForm.cs` (the window), `Core.cs` (settings, the GitHub Releases client, install, update, uninstall, closing apps, Works Connector, shortcuts, self-update), `AiApps.cs` (connecting AI apps), `Catalog.cs` (the apps), `Models.cs` (ClipWorks' AI models and the hardware check) |
+| `src\Connector\Connector.cs` | Works Connector, the AI apps' way in to ClipWorks, RoadWorks, VoxWorks and LeafWorks |
 | `src\Shared\Works.cs` | JSON, the test mode, palette and fonts, shared by every program here |
 | `src\StandIn\` | The stand-in app the tests publish (test only); `--tray` hides on close and quits on `--quit`, a `.js`/`.cjs` argument makes it an AI bridge |
 | `tests\HubTests.cs` | The automated tests |
@@ -93,7 +93,7 @@ already in the file (an app's own, such as CapWorks' `Hotkey`) are kept.
 
 | App | File | What's in it |
 |---|---|---|
-| CutWorks | `install.json` | CutWorks' installer fields, `managedBy`, `dataFolder`, `connectorPath`, `suitePath`, `aiApps` |
+| ClipWorks | `install.json` | ClipWorks' installer fields, `managedBy`, `dataFolder`, `connectorPath`, `suitePath`, `aiApps` |
 | RoadWorks | `RoadWorks.settings.json` | `ManagedBy`, `DataFolder`, `ConnectorPath`, `SuitePath`, `AiApps` |
 | VoxWorks | `VoxWorks.settings.json` | `ManagedBy`, `DataFolder`, `ConnectorPath`, `SuitePath`, `AiApps` |
 | LeafWorks | `LeafWorks.settings.json` | `ManagedBy`, `DataFolder`, `ConnectorPath`, `SuitePath`, `AiApps` |
@@ -104,23 +104,23 @@ and `AiApps` the names of the AI apps that app is connected to, as BaseWorks las
 
 ## Works Connector
 
-The program AI apps (Claude Code, Codex, Claude Desktop, Cursor, Hermes) run as the stdio MCP server for CutWorks,
+The program AI apps (Claude Code, Codex, Claude Desktop, Cursor, Hermes) run as the stdio MCP server for ClipWorks,
 RoadWorks, VoxWorks and LeafWorks, so an app that isn't open has no process at all until you open it or ask an AI to do
 something with it. It's built into BaseWorks (`src\Connector\Connector.cs`) and runs no app code.
 
 **Where it goes.** Whenever BaseWorks starts, or installs or updates an app, it writes the connector to
 `<AppsFolder>\BaseWorks\WorksConnector.exe` when that copy differs from its own. A copy an AI app is running can't be
 replaced, so it stays and the next start or install tries again; it never holds up an install. The path goes into each
-installed app's file (`ConnectorPath`, or `connectorPath` in CutWorks' `install.json`), keeping every other field.
+installed app's file (`ConnectorPath`, or `connectorPath` in ClipWorks' `install.json`), keeping every other field.
 
 **How it's run.**
-`WorksConnector.exe --app <cutworks|roadworks|voxworks|leafworks> --agent-file <abs path of agent.json> --default-tools <abs path of agent-tools.default.json> [--needs-ai-switch] --launch <abs app exe> [launch args...]`.
+`WorksConnector.exe --app <clipworks|roadworks|voxworks|leafworks> --agent-file <abs path of agent.json> --default-tools <abs path of agent-tools.default.json> [--needs-ai-switch] --launch <abs app exe> [launch args...]`.
 Everything after `--launch` is the app's program, then its arguments (RoadWorks passes `--hidden`, LeafWorks
 `--background`). It's a windows-subsystem program, so it never has a console. It reads newline-delimited JSON-RPC on
 stdin and answers on stdout, logs only to stderr (never the token), and exits when stdin closes.
 
 **The app's files.**
-- `agent.json` (`{port, token, pid, version, launch?}`) in the app's profile (`%APPDATA%\CutWorks`, `RoadWorks`,
+- `agent.json` (`{port, token, pid, version, launch?}`) in the app's profile (`%APPDATA%\ClipWorks`, `RoadWorks`,
   `VoxWorks`, `LeafWorks`), written by the app while its AI server runs.
 - `agent-tools.json` beside it (`{version, name?, instructions?, tools}`), kept current by the app. VoxWorks deletes it
   while AI access is off.
@@ -164,8 +164,8 @@ MCP settings; REMOVE takes them out. `src\Hub\AiApps.cs`:
 | Cursor | `~/.cursor/mcp.json` | `mcpServers.<name>` |
 | Hermes | `%LOCALAPPDATA%\hermes\config.yaml` (or `HERMES_HOME`) | `mcp_servers.<name>` with `connect_timeout: 30` and `timeout` |
 
-The names are each app's own MCP name: `cutworks`, `roadworks`, `voxworks` and `leafworks` (CapWorks has none). The tool
-timeout is 1800 s for CutWorks (renders) and 180 s for the others (`Catalog.cs`).
+The names are each app's own MCP name: `clipworks`, `roadworks`, `voxworks` and `leafworks` (CapWorks has none). The tool
+timeout is 1800 s for ClipWorks (renders) and 180 s for the others (`Catalog.cs`).
 
 - **Only the Works entries change, and only when you press CONNECT or REMOVE.** Entries under any other name are never
   added, changed or removed, including the `planboard`, `bifrost-studio` and `bifrost-scribe` entries another launcher
@@ -208,7 +208,7 @@ launches of the real program, the self-update, Works Connector run the way an AI
 the AI APPS edits in JSON, TOML and YAML with every other byte kept and the Bifrost entries left alone. It paints the
 window in its states into `local-test\renders\`.
 
-Every copy of BaseWorks the tests make has a `DataRoot` in `local-test\tests\`, so its apps, shortcuts, CutWorks models
+Every copy of BaseWorks the tests make has a `DataRoot` in `local-test\tests\`, so its apps, shortcuts, ClipWorks models
 and AI apps' settings stay there and it asks only the local server. Nothing the tests start shows:
 `WORKS_TEST_OFFSCREEN=1` puts every window off the monitors, off the taskbar and out of focus, and a watcher fails the run
 if one shows, or if a console window opens. Everything they start is closed at the end.

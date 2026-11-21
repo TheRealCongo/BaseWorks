@@ -473,10 +473,10 @@ class HubCore {
   public string WorkDir { get { return Path.Combine(Root, Catalog.Hub.Folder); } }
   public string WorkFolder(AppInfo a) { return Path.Combine(SuiteFolder, a.Title); }
 
-  // CutWorks' models folder (its profile, %APPDATA%\CutWorks). A test copy keeps it under DataRoot and gets small stand-in
+  // ClipWorks' models folder (its profile, %APPDATA%\ClipWorks). A test copy keeps it under DataRoot and gets small stand-in
   // model files from its local test server instead of the real ones.
   public string StudioModelsDir {
-    get { return Path.Combine(string.IsNullOrEmpty(Settings.DataRoot) ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) : Path.Combine(Settings.DataRoot, "AppData"), "CutWorks", "models"); }
+    get { return Path.Combine(string.IsNullOrEmpty(Settings.DataRoot) ? Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) : Path.Combine(Settings.DataRoot, "AppData"), "ClipWorks", "models"); }
   }
 
   public List<string> DownloadStudioModels(IList<AiModel> models, Action<string, long, long> progress, Func<bool> cancelled) {
@@ -798,7 +798,7 @@ class HubCore {
     File.WriteAllText(file, Json.Write(d));
   }
 
-  // The same fields CutWorks' own installer writes to install.json, plus who manages it and its work folder. BaseWorks
+  // The same fields ClipWorks' own installer writes to install.json, plus who manages it and its work folder. BaseWorks
   // makes its own shortcuts, so the app's are off.
   void WriteInstalledMarker(AppInfo a, string version) {
     File.WriteAllText(Path.Combine(AppDir(a), a.InstalledMarker), Json.Write(new Dictionary<string, object> {
@@ -807,7 +807,7 @@ class HubCore {
   }
 
   // ---------------------------------------------------------------------------------------------- Works Connector
-  // The program AI apps run to reach CutWorks, RoadWorks, VoxWorks and LeafWorks (src\Connector\Connector.cs), built into
+  // The program AI apps run to reach ClipWorks, RoadWorks, VoxWorks and LeafWorks (src\Connector\Connector.cs), built into
   // BaseWorks. Each start and each install or update writes it to <AppsFolder>\BaseWorks\WorksConnector.exe when that copy differs,
   // and records the path in every installed app's file (ConnectorKey in Catalog.cs), keeping the file's other fields. A copy
   // an AI app is running can't be replaced: it stays, and the next start or install tries again.
@@ -855,7 +855,7 @@ class HubCore {
 
   // Each installed app's file gets the connector's path, BaseWorks' own (the app's "Connect in BaseWorks" runs
   // BaseWorks.exe --ai-apps) and the AI apps it's connected to, as BaseWorks last saw them: rows is a status just
-  // read, or null to read it now. CutWorks' install.json names its fields in camelCase like its connectorPath.
+  // read, or null to read it now. ClipWorks' install.json names its fields in camelCase like its connectorPath.
   public void RecordApps(List<AiRow> rows) {
     if (!File.Exists(ConnectorPath)) return;
     if (rows == null) { try { rows = AiApps.Status(this); } catch (Exception) { rows = new List<AiRow>(); } }

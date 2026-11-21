@@ -1,5 +1,5 @@
 // A stand-in for a Works app, for testing BaseWorks on this PC (test only, never shipped). The tests' local release server
-// publishes it as CutWorks.exe, RoadWorks.exe and so on with a standin.json beside it, so the window shows which app it
+// publishes it as ClipWorks.exe, RoadWorks.exe and so on with a standin.json beside it, so the window shows which app it
 // is, the version it was published as, where it's installed, the file BaseWorks wrote beside it and the work folder that
 // file names. Like a real app it saves into that work folder: simulated-work.txt, rewritten on each start.
 // --quiet (or WORKS_TEST_OFFSCREEN=1, which the automated tests set) opens it off every monitor, with no taskbar button
@@ -98,7 +98,7 @@ class StandInForm : Form {
 
   protected override bool ShowWithoutActivation { get { return hidden; } }
 
-  // The file's name and who manages the app; its DataFolder (dataFolder in CutWorks' install.json) is the app's work
+  // The file's name and who manages the app; its DataFolder (dataFolder in ClipWorks' install.json) is the app's work
   // folder.
   static string HubState(string file, ref string work) {
     if (!File.Exists(file)) return "Missing: " + Path.GetFileName(file);

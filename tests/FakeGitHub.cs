@@ -6,7 +6,7 @@
 //                                                    to its file servers
 //   GET /objects/<repo>/<file>                       the file; "Range: bytes=N-" gets 206 with the rest, unless If-Range
 //                                                    names another file's ETag (then 200, the whole file)
-//   GET /models/<file>                               stand-ins for CutWorks' AI model files
+//   GET /models/<file>                               stand-ins for ClipWorks' AI model files
 // Releases live in <root>\<repo>\: release.json (the tag and when it was published) and files\ (its assets). It listens on
 // 127.0.0.1 only, so nothing outside this PC can reach it.
 using System;

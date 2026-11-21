@@ -6,7 +6,7 @@
      What's new. This note never shows. -->
 
 ## Your Works apps in one place
-CutWorks, RoadWorks, VoxWorks, LeafWorks and CapWorks are listed on the left. Pick one to install it, open it or see its details. Apps marked Coming soon can be installed as soon as their first release is out.
+ClipWorks, RoadWorks, VoxWorks, LeafWorks and CapWorks are listed on the left. Pick one to install it, open it or see its details. Apps marked Coming soon can be installed as soon as their first release is out.
 
 ## Updates happen here
 BaseWorks checks each app's releases on GitHub and updates your apps for you; the apps never update themselves. No account or key is needed. After an update, each app shows what's new the first time you open it.

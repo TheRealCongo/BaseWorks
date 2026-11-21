@@ -1,8 +1,8 @@
-// Works Connector: the stdio MCP server that AI apps (Claude Code, Codex, Claude Desktop, Cursor, Hermes) run for CutWorks,
+// Works Connector: the stdio MCP server that AI apps (Claude Code, Codex, Claude Desktop, Cursor, Hermes) run for ClipWorks,
 // RoadWorks, VoxWorks and LeafWorks. BaseWorks carries it inside, writes it to <AppsFolder>\BaseWorks\WorksConnector.exe
 // and records that path in each app's settings file, where the app's own settings show it.
 //
-//   WorksConnector.exe --app <cutworks|roadworks|voxworks|leafworks> --agent-file <the app's agent.json>
+//   WorksConnector.exe --app <clipworks|roadworks|voxworks|leafworks> --agent-file <the app's agent.json>
 //                        --default-tools <the app's shipped agent-tools.default.json> [--needs-ai-switch]
 //                        --launch <the app's exe> [its args...]
 //
@@ -30,7 +30,7 @@ using System.Threading;
 static class Connector {
   static readonly string[] Protocols = { "2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25" };   // oldest to newest
   const int HealthTimeout = 5000, OpenWait = 30000;
-  const string Usage = "Usage: WorksConnector.exe --app <cutworks|roadworks|voxworks|leafworks> --agent-file <agent.json> --default-tools <agent-tools.default.json> [--needs-ai-switch] --launch <app exe> [args...]";
+  const string Usage = "Usage: WorksConnector.exe --app <clipworks|roadworks|voxworks|leafworks> --agent-file <agent.json> --default-tools <agent-tools.default.json> [--needs-ai-switch] --launch <app exe> [args...]";
   static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
   static readonly object outLock = new object(), logLock = new object(), launchLock = new object();
   static string app, title, agentFile, toolsFile, defaultTools, exe;
@@ -493,7 +493,7 @@ static class Connector {
     }
     if (string.IsNullOrEmpty(app) || string.IsNullOrEmpty(agentFile) || string.IsNullOrEmpty(defaultTools) || string.IsNullOrEmpty(exe)) return "Missing arguments.";
     if (!Path.IsPathRooted(agentFile) || !Path.IsPathRooted(defaultTools) || !Path.IsPathRooted(exe)) return "--agent-file, --default-tools and --launch need full paths.";
-    title = app == "cutworks" ? "CutWorks" : app == "roadworks" ? "RoadWorks" : app == "voxworks" ? "VoxWorks" : app == "leafworks" ? "LeafWorks" : app;
+    title = app == "clipworks" ? "ClipWorks" : app == "roadworks" ? "RoadWorks" : app == "voxworks" ? "VoxWorks" : app == "leafworks" ? "LeafWorks" : app;
     toolsFile = Path.Combine(Path.GetDirectoryName(agentFile), "agent-tools.json");
     return null;
   }

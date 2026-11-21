@@ -5,7 +5,7 @@
 //   Claude Desktop  %APPDATA%\Claude\claude_desktop_config.json: mcpServers
 //   Cursor          ~/.cursor/mcp.json: mcpServers
 //   Hermes          %LOCALAPPDATA%\hermes\config.yaml (or HERMES_HOME): mcp_servers.<name>
-// Only the text of entries under the Works names (roadworks, voxworks, cutworks, leafworks) changes, and only when the
+// Only the text of entries under the Works names (roadworks, voxworks, clipworks, leafworks) changes, and only when the
 // user presses CONNECT or REMOVE: every other entry and every other byte of a file stays as it was, line endings and a
 // BOM included, so the entries an installed Bifrost Suite keeps (planboard, bifrost-scribe, bifrost-studio) are never
 // touched. The file as it was is kept beside it as <name>.works.bak, and a file that can't be read as its format is left
@@ -197,7 +197,7 @@ static class AiApps {
   public static string Connect(HubCore core, AiClient c) {
     var h = Homes(core);
     var entries = Entries(core, h);
-    if (entries.Count == 0) throw new HubException("Install CutWorks, RoadWorks, VoxWorks or LeafWorks first: AI apps reach them through Works Connector.");
+    if (entries.Count == 0) throw new HubException("Install ClipWorks, RoadWorks, VoxWorks or LeafWorks first: AI apps reach them through Works Connector.");
     if (!File.Exists(core.ConnectorPath)) throw new HubException("Works Connector isn't in place yet. Close BaseWorks, open it again, then connect.");
     string path = ConfigPath(c, h);
     bool kept = false;

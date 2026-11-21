@@ -21,7 +21,7 @@ using System.Threading;
 
 static class HubTests {
   static int passed, failed;
-  static readonly string[] ProgramNames = { "BaseWorks", "CutWorks", "RoadWorks", "VoxWorks", "LeafWorks", "CapWorks", "WorksConnector", "FakeApp" };
+  static readonly string[] ProgramNames = { "BaseWorks", "ClipWorks", "RoadWorks", "VoxWorks", "LeafWorks", "CapWorks", "WorksConnector", "FakeApp" };
 
   static void Check(string name, bool ok, string detail = null) {
     if (ok) passed++; else failed++;
@@ -79,7 +79,7 @@ static class HubTests {
     Directory.CreateDirectory(Path.GetDirectoryName(settings.FilePath));
     File.WriteAllText(settings.FilePath, Json.Write(new Dictionary<string, object> { { "GitHubApi", server.Url }, { "DataRoot", settings.DataRoot } }));
     var core = new HubCore(settings, Path.Combine(build, "BaseWorks.exe"), "0.1.0") { UseRecycleBin = false };
-    AppInfo cut = Catalog.Find("cutworks"), road = Catalog.Find("roadworks"), vox = Catalog.Find("voxworks"), leaf = Catalog.Find("leafworks"), cap = Catalog.Find("capworks");
+    AppInfo cut = Catalog.Find("clipworks"), road = Catalog.Find("roadworks"), vox = Catalog.Find("voxworks"), leaf = Catalog.Find("leafworks"), cap = Catalog.Find("capworks");
     Func<bool> never = delegate { return false; };
     Action<long, long> quiet = delegate { };
 
@@ -111,12 +111,12 @@ static class HubTests {
     Check("the Works names: BaseWorks.exe, WorksConnector.exe, the five apps with their programs, settings files and MCP names",
       Catalog.Hub.Exe == "BaseWorks.exe" && HubCore.ConnectorExe == "WorksConnector.exe" && Catalog.Apps.Length == 5
       && string.Join(",", Array.ConvertAll(Catalog.Apps, a => a.Exe + ":" + (a.SettingsFile ?? a.InstalledMarker) + ":" + (a.McpName ?? "-") + ":" + a.Code))
-         == "CutWorks.exe:install.json:cutworks:Cu,RoadWorks.exe:RoadWorks.settings.json:roadworks:Ro,VoxWorks.exe:VoxWorks.settings.json:voxworks:Vo,LeafWorks.exe:LeafWorks.settings.json:leafworks:Le,CapWorks.exe:CapWorks.settings.json:-:Ca");
+         == "ClipWorks.exe:install.json:clipworks:Cl,RoadWorks.exe:RoadWorks.settings.json:roadworks:Ro,VoxWorks.exe:VoxWorks.settings.json:voxworks:Vo,CapWorks.exe:CapWorks.settings.json:-:Ca,LeafWorks.exe:LeafWorks.settings.json:leafworks:Le");
 
     Console.WriteLine("-- talking to GitHub");
     Check("an address without https is refused, except on this PC", ReleaseClient.UrlProblem("http://example.com") != null && ReleaseClient.UrlProblem("https://api.github.com") == null
       && ReleaseClient.UrlProblem(server.Url) == null && ReleaseClient.UrlProblem("not a url") != null && ReleaseClient.UrlProblem("file:///C:/x") != null);
-    Check("each app's release is asked for in its own repo with GitHub's REST API", core.GitHub.LatestUrl(cut) == server.Url + "/repos/TheRealCongo/CutWorks/releases/latest"
+    Check("each app's release is asked for in its own repo with GitHub's REST API", core.GitHub.LatestUrl(cut) == server.Url + "/repos/TheRealCongo/ClipWorks/releases/latest"
       && new ReleaseClient(ReleaseClient.DefaultApi, "1.1.0").LatestUrl(Catalog.Hub) == "https://api.github.com/repos/TheRealCongo/BaseWorks/releases/latest");
     Check("an app with no release reads as not published (404)", core.GitHub.Check(vox).State == ReleaseState.NotPublished);
     server.PublishEmpty(leaf, "0.0.1");
@@ -125,9 +125,9 @@ static class HubTests {
     server.PublishStandIn(standins, cut, "0.1.4", 2);
     server.PublishStandIn(standins, road, "2.1.0", 2);
     var r = core.GitHub.Check(cut);
-    Check("a published release is offered with its version (the tag without its v), size, SHA-256 (from CutWorks.zip.sha256) and download",
+    Check("a published release is offered with its version (the tag without its v), size, SHA-256 (from ClipWorks.zip.sha256) and download",
       r.State == ReleaseState.Available && r.Version == "0.1.4" && r.Size > 2000000 && r.Sha256 == ShaOf(File.ReadAllBytes(server.ZipPath(cut)))
-      && r.ZipUrl == server.Url + "/download/CutWorks/CutWorks.zip", r.State + " " + r.Version + " " + r.Message);
+      && r.ZipUrl == server.Url + "/download/ClipWorks/ClipWorks.zip", r.State + " " + r.Version + " " + r.Message);
     int notModified = server.NotModified;
     var firstAnswer = core.GitHub.Check(cut);
     Check("asked again, GitHub's unchanged answer (304, which its limit doesn't count) gives the same release", server.NotModified == notModified + 1 && firstAnswer.Version == "0.1.4" && firstAnswer.Sha256 == r.Sha256);
@@ -149,7 +149,7 @@ static class HubTests {
     Check("the apps can't go inside the work folder", nested && !core.FoldersChosen);
     core.ChooseFolders(suite, apps);
     Check("choosing makes Works with a folder for each app, and the apps folder",
-      Array.TrueForAll(new[] { "CutWorks", "RoadWorks", "VoxWorks", "LeafWorks", "CapWorks" }, n => Directory.Exists(Path.Combine(suite, n))) && Directory.Exists(apps));
+      Array.TrueForAll(new[] { "ClipWorks", "RoadWorks", "VoxWorks", "LeafWorks", "CapWorks" }, n => Directory.Exists(Path.Combine(suite, n))) && Directory.Exists(apps));
     var saved = ReadJson(settings.FilePath);
     Check("the choice is saved in BaseWorks.settings.json, keeping its other fields", saved != null && Json.Str(saved, "SuiteFolder") == suite && Json.Str(saved, "AppsFolder") == apps && Json.Str(saved, "GitHubApi") == server.Url);
     var reloaded = HubSettings.Load(Path.GetDirectoryName(settings.FilePath), out loadProblem);
@@ -176,10 +176,10 @@ static class HubTests {
     Check("the first start after an update has the new notes", whatsNew != null && whatsNew.Count == 1 && whatsNew[0].Version == "0.2.0");
     Check("and never again", updated.TakeWhatsNew(notesText) == null && Json.Str(ReadJson(settings.FilePath), "SeenVersion") == "0.2.0");
 
-    Console.WriteLine("-- CutWorks' AI models");
+    Console.WriteLine("-- ClipWorks' AI models");
     AiModel whisper = Array.Find(StudioModels.All, m => m.Key == "whisper"), sam = Array.Find(StudioModels.All, m => m.Key == "sam"),
             esrgan = Array.Find(StudioModels.All, m => m.Key == "esrgan"), clip = Array.Find(StudioModels.All, m => m.Key == "clip");
-    Check("the model list is CutWorks': 10 models, every need known, every file named with an https source",
+    Check("the model list is ClipWorks': 10 models, every need known, every file named with an https source",
       StudioModels.All.Length == 10 && Array.TrueForAll(StudioModels.All, m => StudioModels.Needs.ContainsKey(m.Need) && m.Files.Length > 0 && Array.TrueForAll(m.Files, f => f.Length == 3 && f[0].Length > 0 && f[1].StartsWith("https://") && System.Text.RegularExpressions.Regex.IsMatch(f[2], "^[0-9a-f]{64}$"))));
     var strong = new Hardware { Gpu = "ok", Card = "Test GPU", RamGB = 16 };
     Check("a real graphics card and 16 GB can run every model", Array.TrueForAll(StudioModels.All, m => StudioModels.WhyNot(m, strong) == ""));
@@ -188,15 +188,15 @@ static class HubTests {
       StudioModels.WhyNot(sam, noWebGpu).Contains("WebGPU") && StudioModels.WhyNot(clip, noWebGpu) != "" && StudioModels.WhyNot(whisper, noWebGpu) == "");
     Check("software graphics says so", StudioModels.WhyNot(sam, new Hardware { Gpu = "software", RamGB = 16 }).Contains("software graphics"));
     var small = new Hardware { Gpu = "ok", Card = "Test GPU", RamGB = 5.9 };
-    Check("5.9 GB runs the 4 GB models but not the 8 GB ones (three quarters counts, as in CutWorks)",
+    Check("5.9 GB runs the 4 GB models but not the 8 GB ones (three quarters counts, as in ClipWorks)",
       StudioModels.WhyNot(whisper, small) == "" && StudioModels.WhyNot(sam, small).Contains("8 GB") && StudioModels.WhyNot(whisper, new Hardware { Gpu = "ok", RamGB = 2.9 }) != "");
     var here = Hardware.Check();
     Check("this PC's check reads its memory and its graphics", here.RamGB > 0 && (here.Gpu == "ok" || here.Gpu == "software" || here.Gpu == "none"), here.Summary());
     string modelsDir = core.StudioModelsDir;
-    Check("a test copy keeps CutWorks' models in its own data folder", modelsDir.StartsWith(settings.DataRoot, StringComparison.OrdinalIgnoreCase) && modelsDir.EndsWith(@"AppData\CutWorks\models"), modelsDir);
+    Check("a test copy keeps ClipWorks' models in its own data folder", modelsDir.StartsWith(settings.DataRoot, StringComparison.OrdinalIgnoreCase) && modelsDir.EndsWith(@"AppData\ClipWorks\models"), modelsDir);
     Action<string, long, long> noProgress = delegate { };
     var failedModels = core.DownloadStudioModels(new List<AiModel> { whisper, esrgan }, noProgress, delegate { return false; });
-    Check("the ticked models download whole into CutWorks' models folder", failedModels.Count == 0 && StudioModels.Here(whisper, modelsDir) && StudioModels.Here(esrgan, modelsDir) && Directory.GetFiles(modelsDir, "*.part").Length == 0);
+    Check("the ticked models download whole into ClipWorks' models folder", failedModels.Count == 0 && StudioModels.Here(whisper, modelsDir) && StudioModels.Here(esrgan, modelsDir) && Directory.GetFiles(modelsDir, "*.part").Length == 0);
     var stamp = File.GetLastWriteTimeUtc(Path.Combine(modelsDir, whisper.Files[0][0]));
     core.DownloadStudioModels(new List<AiModel> { whisper }, noProgress, delegate { return false; });
     Check("a model already there isn't downloaded again", File.GetLastWriteTimeUtc(Path.Combine(modelsDir, whisper.Files[0][0])) == stamp);
@@ -230,14 +230,14 @@ static class HubTests {
     Check("the apps and shortcuts stay in the test folder", Under(core.AppDir(cut), work) && Under(core.StartMenuDir, work) && Under(core.DesktopDir, work));
     Check("the app installs in the chosen apps folder", Under(core.AppDir(cut), apps) && Under(core.WorkDir, apps));
     var lnk = Shortcuts.Read(Path.Combine(core.StartMenuDir, cut.Title + ".lnk"));
-    Check("the Start menu shortcut opens CutWorks through BaseWorks", lnk != null && lnk[0].EndsWith("BaseWorks.exe", StringComparison.OrdinalIgnoreCase) && lnk[1] == "--open cutworks"
+    Check("the Start menu shortcut opens ClipWorks through BaseWorks", lnk != null && lnk[0].EndsWith("BaseWorks.exe", StringComparison.OrdinalIgnoreCase) && lnk[1] == "--open clipworks"
       && core.StartMenuDir.EndsWith(@"Start Menu\BaseWorks"), lnk == null ? "missing" : lnk[0] + " " + lnk[1]);
     Check("a desktop shortcut is made too", File.Exists(Path.Combine(core.DesktopDir, cut.Title + ".lnk")));
-    Check("the app installs as <Works AppData>\\CutWorks\\CutWorks.exe", core.ExePath(cut) == Path.Combine(apps, "CutWorks", "CutWorks.exe"));
-    Check("CutWorks gets no settings file of the other kind", !File.Exists(Path.Combine(core.AppDir(cut), "CutWorks.settings.json")));
+    Check("the app installs as <Works AppData>\\ClipWorks\\ClipWorks.exe", core.ExePath(cut) == Path.Combine(apps, "ClipWorks", "ClipWorks.exe"));
+    Check("ClipWorks gets no settings file of the other kind", !File.Exists(Path.Combine(core.AppDir(cut), "ClipWorks.settings.json")));
     var marker = ReadJson(Path.Combine(core.AppDir(cut), "install.json"));
-    Check("CutWorks gets the install.json its program looks for", marker != null && Json.Str(marker, "version") == "0.1.4" && Json.Str(marker, "managedBy") == "BaseWorks");
-    Check("CutWorks' install.json names its work folder in Works", marker != null && Json.Str(marker, "dataFolder") == Path.Combine(suite, "CutWorks"));
+    Check("ClipWorks gets the install.json its program looks for", marker != null && Json.Str(marker, "version") == "0.1.4" && Json.Str(marker, "managedBy") == "BaseWorks");
+    Check("ClipWorks' install.json names its work folder in Works", marker != null && Json.Str(marker, "dataFolder") == Path.Combine(suite, "ClipWorks"));
     core.Install(road, core.GitHub.Check(road), quiet, never);
     var key = ReadJson(Path.Combine(core.AppDir(road), road.SettingsFile));
     Check("RoadWorks gets RoadWorks.settings.json, managed by BaseWorks, with no key in it", key != null && Json.Str(key, "ManagedBy") == "BaseWorks"
@@ -250,8 +250,8 @@ static class HubTests {
     Check("the connector is built into BaseWorks", connectorBuild != null && connectorBuild.Length > 10000 && connectorBuild[0] == 'M' && connectorBuild[1] == 'Z');
     Check("installing an app writes the connector beside BaseWorks' records", connector == Path.Combine(apps, "BaseWorks", "WorksConnector.exe") && SameFile(connector, connectorBuild), connector);
     marker = ReadJson(Path.Combine(core.AppDir(cut), "install.json"));
-    Check("CutWorks' install.json records connectorPath and keeps its other fields", marker != null && Json.Str(marker, "connectorPath") == connector
-      && Json.Str(marker, "version") == "0.1.4" && Json.Str(marker, "managedBy") == "BaseWorks" && Json.Str(marker, "dataFolder") == Path.Combine(suite, "CutWorks"));
+    Check("ClipWorks' install.json records connectorPath and keeps its other fields", marker != null && Json.Str(marker, "connectorPath") == connector
+      && Json.Str(marker, "version") == "0.1.4" && Json.Str(marker, "managedBy") == "BaseWorks" && Json.Str(marker, "dataFolder") == Path.Combine(suite, "ClipWorks"));
     key = ReadJson(Path.Combine(core.AppDir(road), road.SettingsFile));
     Check("RoadWorks' settings file records ConnectorPath and keeps its other fields", key != null && Json.Str(key, "ConnectorPath") == connector && Json.Str(key, "ManagedBy") == "BaseWorks"
       && Json.Str(key, "DataFolder") == Path.Combine(suite, "RoadWorks"));
@@ -283,8 +283,8 @@ static class HubTests {
 
     Console.WriteLine("-- open");
     var p = core.Open(cut, "--quiet");
-    Check("opening starts the installed version", WaitForTitle(p, "CutWorks 0.1.4"), Title(p));
-    Check("BaseWorks sees CutWorks running", core.IsRunning(cut));
+    Check("opening starts the installed version", WaitForTitle(p, "ClipWorks 0.1.4"), Title(p));
+    Check("BaseWorks sees ClipWorks running", core.IsRunning(cut));
     var pp = core.Open(road, "--quiet");
     Check("RoadWorks opens", WaitForTitle(pp, "RoadWorks 2.1.0"), Title(pp));
     Check("RoadWorks closes when BaseWorks asks", core.CloseRunning(road, 10000));
@@ -310,8 +310,8 @@ static class HubTests {
     Check("a file the old build shipped and the new one dropped doesn't come back", !File.Exists(dropped));
     Check("no update is offered once it's installed", !core.UpdateReady(cut, core.GitHub.Check(cut)));
     var p2 = core.Open(cut, "--quiet");
-    Check("the updated version opens", WaitForTitle(p2, "CutWorks 0.1.5"), Title(p2));
-    Check("CutWorks closes when BaseWorks asks", core.CloseRunning(cut, 10000));
+    Check("the updated version opens", WaitForTitle(p2, "ClipWorks 0.1.5"), Title(p2));
+    Check("ClipWorks closes when BaseWorks asks", core.CloseRunning(cut, 10000));
     // AI bridges: RoadWorks' own program running roadworks-mcp.cjs, with no window. One from the app's folder, and one of
     // the same program and script outside it, which isn't the app's.
     var bridge = StartBridge(core.ExePath(road), Path.Combine(core.AppDir(road), "resources", "mcp", "roadworks-mcp.cjs"));
@@ -342,8 +342,8 @@ static class HubTests {
     Check("closing for an update ends the AI bridge too", trayBridge.WaitForExit(5000));
     tray.Dispose(); trayBridge.Dispose(); File.Delete(quitMark);
     var stuck = core.Open(cut, "--quiet --tray");
-    WaitForTitle(stuck, "CutWorks");
-    Check("CutWorks has no --quit: a copy that only hides is never forced closed, and BaseWorks says it didn't close",
+    WaitForTitle(stuck, "ClipWorks");
+    Check("ClipWorks has no --quit: a copy that only hides is never forced closed, and BaseWorks says it didn't close",
       !core.CloseRunning(cut, 6000) && !stuck.HasExited && !File.Exists(Path.Combine(core.AppDir(cut), "quit-by-request.txt")), Title(stuck));
     End(stuck);
 
@@ -373,7 +373,7 @@ static class HubTests {
     Check("BaseWorks writes the connector when it starts", SameFile(connector, connectorBuild));
     Check("that copy of RoadWorks closes when BaseWorks asks", core.CloseRunning(road, 10000));
     lock (log) log.Clear();
-    using (var win = Process.Start(new ProcessStartInfo(realExe, "--open cutworks") { UseShellExecute = false, WorkingDirectory = realDir })) {
+    using (var win = Process.Start(new ProcessStartInfo(realExe, "--open clipworks") { UseShellExecute = false, WorkingDirectory = realDir })) {
       Check("with an update waiting, BaseWorks.exe --open shows the BaseWorks window instead", WaitForTitle(win, "BaseWorks") && !core.IsRunning(cut), Title(win));
       Check("the window asks GitHub about every app and BaseWorks", WaitUntil(delegate { lock (log) return log.Exists(l => l.Contains("/BaseWorks/releases/latest")) && log.Exists(l => l.Contains("/CapWorks/releases/latest")); }));
       win.CloseMainWindow();
@@ -505,8 +505,8 @@ static class HubTests {
     server.Stop();
     Check("an unreachable GitHub is reported as offline", core.GitHub.Check(cut).State == ReleaseState.Offline);
     Check("installed apps still open while GitHub is unreachable", core.QuickOpen(cut, "--quiet") && WaitUntil(delegate { return core.IsRunning(cut); }));
-    Check("CutWorks closes when BaseWorks asks", core.CloseRunning(cut, 10000));
-    using (var retrying = new HubForm(core, null, "cutworks", false)) {
+    Check("ClipWorks closes when BaseWorks asks", core.CloseRunning(cut, 10000));
+    using (var retrying = new HubForm(core, null, "clipworks", false)) {
       var waits = new List<string>();
       for (int i = 0; i < 4; i++) { CheckGitHub(retrying, core); waits.Add(DueAfter(retrying)); }
       Check("while GitHub can't be reached, the window checks again after 2, 5 and 10 minutes, then every 30",
@@ -620,7 +620,7 @@ static class HubTests {
     Console.WriteLine("-- the window (pictures in local-test\\renders)");
     server.Remove(vox);
     server.PublishStandIn(standins, Catalog.Find("leafworks"), "0.3.0", 1, "");   // a release BaseWorks won't install: no .sha256
-    using (var form = new HubForm(core, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(core, null, "clipworks", false) { UiScale = 1f }) {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
       form.HubRelease = new Release { State = ReleaseState.Available, Version = "1.1.1", Size = 200000 };
       form.LastCheck = DateTime.Now.AddMinutes(-2);
@@ -628,7 +628,7 @@ static class HubTests {
       server.Remove(leaf);
       form.Releases[leaf.Id] = core.GitHub.Check(leaf);
       Check("with every answer in, the footer says GitHub is connected", form.ConnectionText == "GitHub connected", form.ConnectionText);
-      Render(form, renders, "1-cutworks-update-ready");
+      Render(form, renders, "1-clipworks-update-ready");
       // The apps' checks answered but BaseWorks' own didn't: no update box, and it must not say GitHub is connected.
       form.HubRelease = new Release { State = ReleaseState.Failed, Message = "GitHub answered 502." };
       Check("when only BaseWorks' own check fails, the footer says why instead of GitHub connected", form.ConnectionText == "GitHub answered 502.", form.ConnectionText);
@@ -642,7 +642,7 @@ static class HubTests {
       form.Select("capworks"); Render(form, renders, "3c-capworks-coming-soon");
       form.Releases["capworks"] = new Release { State = ReleaseState.Failed, Message = ReleaseClient.LimitMessage(null, "600") };
       Render(form, renders, "3d-capworks-rate-limited");
-      form.Select("cutworks"); form.ShowJob("cutworks", "Downloading", 9200000, 24600000); Render(form, renders, "4-cutworks-downloading");
+      form.Select("clipworks"); form.ShowJob("clipworks", "Downloading", 9200000, 24600000); Render(form, renders, "4-clipworks-downloading");
       form.Select("roadworks"); form.Uninstall(road); Render(form, renders, "5-uninstall-question");
     }
     string freshRoot = Path.Combine(work, "fresh");
@@ -660,7 +660,7 @@ static class HubTests {
     File.WriteAllText(seenFile, "{}");
     var afterUpdate = new HubCore(new HubSettings { Api = server.Url, DataRoot = freshRoot, FilePath = seenFile, SeenVersion = "1.0.6",
       SuiteFolder = Path.Combine(freshRoot, "Documents", "Works"), AppsFolder = Path.Combine(freshRoot, "Works AppData") }, core.HubExe, "1.1.0");
-    using (var form = new HubForm(afterUpdate, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(afterUpdate, null, "clipworks", false) { UiScale = 1f }) {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = afterUpdate.GitHub.Check(a);
       form.LastCheck = DateTime.Now;
       form.ShowWhatsNew(Changelog.BuiltIn());
@@ -671,7 +671,7 @@ static class HubTests {
     File.WriteAllText(tourFile, "{}");
     var firstOpen = new HubCore(new HubSettings { Api = server.Url, DataRoot = freshRoot, FilePath = tourFile,
       SuiteFolder = Path.Combine(freshRoot, "Documents", "Works"), AppsFolder = Path.Combine(freshRoot, "Works AppData") }, core.HubExe, "1.1.0");
-    using (var form = new HubForm(firstOpen, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(firstOpen, null, "clipworks", false) { UiScale = 1f }) {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = firstOpen.GitHub.Check(a);
       form.LastCheck = DateTime.Now;
       form.ShowWelcome(Welcome.BuiltIn());
@@ -679,13 +679,13 @@ static class HubTests {
       form.TourStep(Welcome.Parse(Welcome.BuiltIn()).Count - 1);
       Render(form, renders, "10b-welcome-tour-last");
     }
-    using (var form = new HubForm(core, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(core, null, "clipworks", false) { UiScale = 1f }) {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
       form.LastCheck = DateTime.Now;
       form.AskModels(cut, new Hardware { Gpu = "none", Card = "Intel(R) HD Graphics 4000", RamGB = 7.9 });
-      Render(form, renders, "11-cutworks-models");
+      Render(form, renders, "11-clipworks-models");
     }
-    using (var form = new HubForm(core, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(core, null, "clipworks", false) { UiScale = 1f }) {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = new Release { State = ReleaseState.Offline };
       form.LastCheck = DateTime.Now.AddMinutes(-31);
       Render(form, renders, "7-github-offline");
@@ -712,15 +712,15 @@ static class HubTests {
       Check("clicking an installed app in the switcher opens it the way Open does (a stand-in app, off screen)",
         roadHere && opened == "opened" && WaitUntil(delegate { return core.IsRunning(road); }), roadHere + ", " + opened);
       Check("that copy closes when BaseWorks asks", core.CloseRunning(road, 10000));
-      bool waiting = core.IsInstalled(cut) && core.UpdateReady(cut, form.Releases["cutworks"]);
-      string cutSwitch = form.Switch("cutworks");
+      bool waiting = core.IsInstalled(cut) && core.UpdateReady(cut, form.Releases["clipworks"]);
+      string cutSwitch = form.Switch("clipworks");
       Check("clicking an app with an update waiting shows its page (with Update and Open) instead of opening it", waiting && cutSwitch == "page" && !core.IsRunning(cut), waiting + ", " + cutSwitch);
       Check("clicking an app that isn't installed shows its page, and its button is dimmed",
         !core.IsInstalled(vox) && form.Switch("voxworks") == "page" && !form.SwitcherLit("voxworks") && form.SwitcherLit("roadworks"));
       Check("an unknown app does nothing", form.Switch("nothing") == "none");
-      form.Select("cutworks");
+      form.Select("clipworks");
     }
-    using (var form = new HubForm(afterUpdate, null, "cutworks", false) { UiScale = 1f }) {
+    using (var form = new HubForm(afterUpdate, null, "clipworks", false) { UiScale = 1f }) {
       form.SetTheme(Theme.Dark);
       var themed = ReadJson(seenFile);
       Check("choosing a theme in Settings saves it in BaseWorks.settings.json and keeps what else is in the file",
@@ -733,23 +733,23 @@ static class HubTests {
     }
     foreach (var themeId in Theme.Ids) {
       Theme.Apply(themeId);
-      using (var form = new HubForm(core, null, "cutworks", false) { UiScale = 1f }) {
+      using (var form = new HubForm(core, null, "clipworks", false) { UiScale = 1f }) {
         foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
         form.HubRelease = new Release { State = ReleaseState.Available, Version = "1.1.1", Size = 200000 };
         form.LastCheck = DateTime.Now.AddMinutes(-2);
         RenderSized(form, renders, "spine-" + themeId + "-apps-update", 1440, 900);
         form.Select("roadworks"); RenderSized(form, renders, "spine-" + themeId + "-apps-installed", 1440, 900);
         form.Select("voxworks"); RenderSized(form, renders, "spine-" + themeId + "-apps-not-installed", 1440, 900);
-        form.Select("cutworks"); form.ShowJob("cutworks", "Downloading", 9200000, 24600000); RenderSized(form, renders, "spine-" + themeId + "-apps-downloading", 1440, 900);
+        form.Select("clipworks"); form.ShowJob("clipworks", "Downloading", 9200000, 24600000); RenderSized(form, renders, "spine-" + themeId + "-apps-downloading", 1440, 900);
         form.Select("roadworks"); form.Uninstall(road); RenderSized(form, renders, "spine-" + themeId + "-question", 1440, 900);
       }
       using (var form = new HubForm(core, null, HubForm.AiPage, false) { UiScale = 1f }) {
         foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
         form.LastCheck = DateTime.Now;
-        form.ShowAiApps(AiApps.Status(core), "Connected CutWorks, RoadWorks, VoxWorks and LeafWorks to Hermes. Start a new Hermes session (or run /reload-mcp in one) to use them.", false);
+        form.ShowAiApps(AiApps.Status(core), "Connected ClipWorks, RoadWorks, VoxWorks and LeafWorks to Hermes. Start a new Hermes session (or run /reload-mcp in one) to use them.", false);
         RenderSized(form, renders, "spine-" + themeId + "-ai-apps", 1440, 900);
       }
-      using (var form = new HubForm(core, null, "cutworks", false) { UiScale = 1f }) {
+      using (var form = new HubForm(core, null, "clipworks", false) { UiScale = 1f }) {
         foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
         form.LastCheck = DateTime.Now;
         form.ShowSettings();
@@ -767,7 +767,7 @@ static class HubTests {
   // a file kept. All of it in the test copy's own folder (DataRoot); the claude command never runs here.
   static void AiAppsTests(HubCore core, string connector, string renders) {
     Console.WriteLine("-- AI apps");
-    AppInfo cut = Catalog.Find("cutworks"), road = Catalog.Find("roadworks"), vox = Catalog.Find("voxworks"), leaf = Catalog.Find("leafworks");
+    AppInfo cut = Catalog.Find("clipworks"), road = Catalog.Find("roadworks"), vox = Catalog.Find("voxworks"), leaf = Catalog.Find("leafworks");
     AiClient claude = AiApps.Find("claude-code"), codex = AiApps.Find("codex"), desktop = AiApps.Find("claude-desktop"), hermes = AiApps.Find("hermes");
     var homes = AiApps.Homes(core);
     string root = core.Settings.DataRoot;
@@ -779,9 +779,9 @@ static class HubTests {
     Check("RoadWorks' entry is the one RoadWorks' setup shows: the connector with --app roadworks, its agent.json, tool list and program, started hidden",
       entries.Count == 4 && pl != null && pl.Command == connector && string.Join("|", pl.Args.ToArray()) == string.Join("|", new[] { "--app", "roadworks", "--agent-file", Path.Combine(root, "AppData", "RoadWorks", "agent.json"),
         "--default-tools", Path.Combine(core.AppDir(road), "resources", "mcp", "agent-tools.default.json"), "--launch", core.ExePath(road), "--hidden" }), pl == null ? "missing" : string.Join(" ", pl.Args.ToArray()));
-    Check("VoxWorks' names its AI switch before --launch, and CutWorks' tool list is in resources\\app",
+    Check("VoxWorks' names its AI switch before --launch, and ClipWorks' tool list is in resources\\app",
       sc != null && sc.Args[1] == "voxworks" && string.Join("|", sc.Args.GetRange(6, 3).ToArray()) == "--needs-ai-switch|--launch|" + core.ExePath(vox) && sc.Args[3] == Path.Combine(root, "AppData", "VoxWorks", "agent.json")
-      && st != null && st.Args[1] == "cutworks" && st.Args.Count == 8 && st.Args[5] == Path.Combine(core.AppDir(cut), "resources", "app", "agent-tools.default.json") && st.Args[3] == Path.Combine(root, "AppData", "CutWorks", "agent.json"));
+      && st != null && st.Args[1] == "clipworks" && st.Args.Count == 8 && st.Args[5] == Path.Combine(core.AppDir(cut), "resources", "app", "agent-tools.default.json") && st.Args[3] == Path.Combine(root, "AppData", "ClipWorks", "agent.json"));
     Check("LeafWorks' entry: --app leafworks, its tool list in resources\\resources\\mcp, started with --background",
       lf != null && string.Join("|", lf.Args.ToArray()) == string.Join("|", new[] { "--app", "leafworks", "--agent-file", Path.Combine(root, "AppData", "LeafWorks", "agent.json"),
         "--default-tools", Path.Combine(core.AppDir(leaf), "resources", "resources", "mcp", "agent-tools.default.json"), "--launch", core.ExePath(leaf), "--background" }), lf == null ? "missing" : string.Join(" ", lf.Args.ToArray()));
@@ -841,11 +841,11 @@ static class HubTests {
       && AiApps.Same(YamlEdit.Read(yAdded, "roadworks"), pl));
     Check("and the last entry out takes mcp_servers with it, giving the file back byte for byte", YamlEdit.Remove(yAdded, "roadworks") == yaml);
     string withGithub = "mcp_servers:\n  github:\n    command: npx\n    args:\n      - -y\n      - '@modelcontextprotocol/server-github'\n    env:\n      TOKEN: x\ndisplay:\n  skin: default\n";
-    string yBeside = YamlEdit.Set(withGithub, "cutworks", st, 30, 1800);
+    string yBeside = YamlEdit.Set(withGithub, "clipworks", st, 30, 1800);
     Check("an entry joins the others at their indent, before the next key",
-      yBeside.Contains("      TOKEN: x\n  cutworks:\n    command: ") && yBeside.Contains("    timeout: 1800\ndisplay:\n") && AiApps.Same(YamlEdit.Read(yBeside, "cutworks"), st)
+      yBeside.Contains("      TOKEN: x\n  clipworks:\n    command: ") && yBeside.Contains("    timeout: 1800\ndisplay:\n") && AiApps.Same(YamlEdit.Read(yBeside, "clipworks"), st)
       && YamlEdit.Read(yBeside, "github") != null && YamlEdit.Read(yBeside, "github").Env);
-    Check("and comes out again leaving the others as they were", YamlEdit.Remove(yBeside, "cutworks") == withGithub);
+    Check("and comes out again leaving the others as they were", YamlEdit.Remove(yBeside, "clipworks") == withGithub);
     var plain = new StringBuilder("mcp_servers:\n  roadworks:\n    command: " + connector + "\n    args:\n");
     foreach (var a in pl.Args) plain.Append("      - " + a + "\n");
     plain.Append("    connect_timeout: 30  # seconds\n");
@@ -866,13 +866,13 @@ static class HubTests {
     string said = AiApps.Connect(core, hermes);
     var hermesRow = AiApps.Status(core).Find(r => r.Client == hermes);
     Check("CONNECT on Hermes puts all four apps in its config.yaml, keeps a copy of the file as it was (.works.bak), and says what to do next",
-      hermesRow.Found && hermesRow.State == AiState.Connected && hermesRow.Apps.Count == 4 && said.Contains("CutWorks, RoadWorks, VoxWorks and LeafWorks to Hermes") && said.Contains("/reload-mcp")
+      hermesRow.Found && hermesRow.State == AiState.Connected && hermesRow.Apps.Count == 4 && said.Contains("ClipWorks, RoadWorks, VoxWorks and LeafWorks to Hermes") && said.Contains("/reload-mcp")
       && File.ReadAllText(hermesFile).StartsWith(yaml + "mcp_servers:\n") && File.ReadAllText(hermesFile + ".works.bak") == yaml && !File.Exists(hermesFile + ".suite.bak"), said);
     core.RecordApps(null);
     var pk = ReadJson(Path.Combine(core.AppDir(road), road.SettingsFile));
     var sm = ReadJson(Path.Combine(core.AppDir(cut), cut.InstalledMarker));
     var lk = ReadJson(Path.Combine(core.AppDir(leaf), leaf.SettingsFile));
-    Check("each app's file says which AI apps it's connected to and where BaseWorks is (camelCase in CutWorks' install.json)",
+    Check("each app's file says which AI apps it's connected to and where BaseWorks is (camelCase in ClipWorks' install.json)",
       pk != null && Str(pk, "AiApps", 0) == "Hermes" && (pk["AiApps"] as object[]).Length == 1 && Json.Str(pk, "SuitePath") == core.HubExe && Json.Str(pk, "ManagedBy") == "BaseWorks"
       && sm != null && Str(sm, "aiApps", 0) == "Hermes" && Json.Str(sm, "suitePath") == core.HubExe && Json.Str(sm, "connectorPath") == connector
       && lk != null && Json.Str(lk, "ConnectorPath") == connector && Json.Str(lk, "SuitePath") == core.HubExe && Json.Str(lk, "DataFolder") == Path.Combine(core.SuiteFolder, "LeafWorks"));
@@ -886,7 +886,7 @@ static class HubTests {
     string ccText = Encoding.UTF8.GetString(ccAfter, 3, ccAfter.Length - 3);
     Check("Claude Code: the BOM stays, RoadWorks' project-folder entry is updated where it is, the others get every-session ones",
       ccAfter[0] == 0xEF && ccAfter[1] == 0xBB && ccAfter[2] == 0xBF && JsonEdit.ProjectCount(ccText, "roadworks") == 1 && Dig(Json.Read(ccText), "mcpServers", "roadworks") == null
-      && AiApps.Same(JsonEdit.Read(ccText, "roadworks")[0], pl) && AiApps.Same(JsonEdit.Read(ccText, "cutworks")[0], st) && Str(Json.Read(ccText), "mcpServers", "voxworks", "type") == "stdio"
+      && AiApps.Same(JsonEdit.Read(ccText, "roadworks")[0], pl) && AiApps.Same(JsonEdit.Read(ccText, "clipworks")[0], st) && Str(Json.Read(ccText), "mcpServers", "voxworks", "type") == "stdio"
       && AiApps.Same(JsonEdit.Read(ccText, "leafworks")[0], lf) && SameFile(ccFile + ".works.bak", ccBytes.ToArray()));
     Check("and it reads as connected", AiApps.Status(core).Find(r => r.Client == claude).State == AiState.Connected);
 
@@ -924,7 +924,7 @@ static class HubTests {
     Check("CONNECT adds the Works entries beside them and REMOVE takes only those out: the Bifrost entries never change, and the files come back byte for byte",
       JsonEdit.Read(cdConnected, "roadworks").Count == 1 && AiApps.Same(JsonEdit.Read(cdConnected, "roadworks")[0], pl) && Str(Json.Read(cdConnected), "mcpServers", "planboard", "env", "ELECTRON_RUN_AS_NODE") == "1"
       && Str(Json.Read(cdConnected), "mcpServers", "bifrost-scribe", "args", 1) == "scribe" && TomlEdit.Read(cxConnected, "planboard").Command == @"C:\Other\BifrostConnector.exe"
-      && TomlEdit.Read(cxConnected, "bifrost-studio").Env && AiApps.Same(TomlEdit.Read(cxConnected, "cutworks"), st)
+      && TomlEdit.Read(cxConnected, "bifrost-studio").Env && AiApps.Same(TomlEdit.Read(cxConnected, "clipworks"), st)
       && cxConnected.StartsWith(bifrostToml) && File.ReadAllText(cdFile) == bifrostJson && File.ReadAllText(codexFile) == bifrostToml);
 
     // Entries Hermes wrote itself (plain strings, the args one per line, its own fields): CONNECT leaves them be.
@@ -954,7 +954,7 @@ static class HubTests {
       foreach (var a in Catalog.Apps) form.Releases[a.Id] = core.GitHub.Check(a);
       form.LastCheck = DateTime.Now;
       Check("BaseWorks.exe --ai-apps opens the window on the AI apps page", form.OnAiPage);
-      form.ShowAiApps(AiApps.Status(core), "Connected CutWorks, RoadWorks, VoxWorks and LeafWorks to Hermes. Start a new Hermes session (or run /reload-mcp in one) to use them.", false);
+      form.ShowAiApps(AiApps.Status(core), "Connected ClipWorks, RoadWorks, VoxWorks and LeafWorks to Hermes. Start a new Hermes session (or run /reload-mcp in one) to use them.", false);
       Render(form, renders, "17-ai-apps");
       File.WriteAllText(cdFile, "{ not json");
       form.ShowAiApps(AiApps.Status(core), why, true);
@@ -1050,7 +1050,7 @@ static class HubTests {
 
     Console.WriteLine("-- Works Connector: the app closed");
     string closed = folder("closed");
-    using (var c = new ConnectorRun(connector, args("cutworks", closed, false, ""))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", closed, false, ""))) {
       c.Send(Initialize);
       var init = c.Reply(1);
       Check("initialize is answered here: the client's protocol version, tools, and the shipped name, version and instructions",
@@ -1102,7 +1102,7 @@ static class HubTests {
     File.WriteAllText(Path.Combine(deadPort, "agent.json"), Json.Write(new Dictionary<string, object> { { "port", FreePort() }, { "token", "nobody-listens" },
       { "pid", Process.GetCurrentProcess().Id }, { "version", "1.0.0" } }));
     foreach (var profile in new[] { stale, deadPort }) {
-      using (var c = new ConnectorRun(connector, args("cutworks", profile, false, ""))) {
+      using (var c = new ConnectorRun(connector, args("clipworks", profile, false, ""))) {
         c.Send(Initialize);
         c.Send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/list\"}");
         c.Send("[{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"ping\"}]");
@@ -1125,7 +1125,7 @@ static class HubTests {
 
     Console.WriteLine("-- Works Connector: tools/call starts the app");
     string launch = folder("launch");
-    using (var c = new ConnectorRun(connector, args("cutworks", launch, false, oddLine))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", launch, false, oddLine))) {
       c.Send(Initialize);
       c.Reply(1);
       c.Send("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
@@ -1156,14 +1156,14 @@ static class HubTests {
     var tokens = new List<string> { Json.Str(agent, "token") };   // the real ones, to look for in the logs at the end
     agent["token"] = "not-the-token";
     File.WriteAllText(Path.Combine(launch, "agent.json"), Json.Write(agent));
-    using (var c = new ConnectorRun(connector, args("cutworks", launch, false, ""))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", launch, false, ""))) {
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{}}}");
       var refused = c.Reply(1, 20000);
       Check("an app that refuses the token gives a clear error, and no second copy", Num(refused, "error", "code") == -32000 && (Str(refused, "error", "message") ?? "").Contains("key")
         && Launches(launch) == 1, c.Last);
     }
     string batchLaunch = folder("batch-launch");
-    using (var c = new ConnectorRun(connector, args("cutworks", batchLaunch, false, ""))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", batchLaunch, false, ""))) {
       c.Send("[{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"ping\"},{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"batch\"}}}]");
       var b = c.Batch(2, 40000);
       Check("a batch with a tools/call starts the closed app, then goes to it", b != null && b.Length == 2 && ConnectorRun.HasId(b[0], 1)
@@ -1175,7 +1175,7 @@ static class HubTests {
     // inside a package, every case above takes it too.
     Console.WriteLine("-- Works Connector: inside an AI app's package");
     string packaged = folder("packaged");
-    using (var c = new ConnectorRun(connector, args("cutworks", packaged, false, oddLine), true)) {
+    using (var c = new ConnectorRun(connector, args("clipworks", packaged, false, oddLine), true)) {
       c.Send(Initialize);
       c.Reply(1);
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"boxed\"}}}");
@@ -1189,7 +1189,7 @@ static class HubTests {
       Check("closing stdin ends the connector, and the app it started stays open", c.Close(5000) && FakeAlive(packaged));
     }
     string missing = Path.Combine(dir, "missing", "NotThere.exe"), missingProfile = folder("missing");
-    string missingArgs = "--app cutworks --agent-file " + Q(Path.Combine(missingProfile, "agent.json")) + " --default-tools " + Q(shipped) + " --launch " + Q(missing);
+    string missingArgs = "--app clipworks --agent-file " + Q(Path.Combine(missingProfile, "agent.json")) + " --default-tools " + Q(shipped) + " --launch " + Q(missing);
     var refusals = new List<string>();
     foreach (bool inPackage in new[] { false, true }) {
       using (var c = new ConnectorRun(connector, missingArgs, inPackage)) {
@@ -1197,13 +1197,13 @@ static class HubTests {
         refusals.Add(Str(c.Reply(1, 20000), "error", "message") ?? c.Last);
       }
     }
-    Check("a program that isn't there gives the same error inside a package as outside", refusals[0] == refusals[1] && refusals[0].StartsWith("CutWorks couldn't be started ("),
+    Check("a program that isn't there gives the same error inside a package as outside", refusals[0] == refusals[1] && refusals[0].StartsWith("ClipWorks couldn't be started ("),
       string.Join(" / ", refusals));
 
     Console.WriteLine("-- Works Connector: an open app");
     string sse = folder("sse");
     using (StartFake(fake, sse, "--sse")) { }
-    using (var c = new ConnectorRun(connector, args("cutworks", sse, false, ""))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", sse, false, ""))) {
       c.Send(Initialize);
       Check("initialize goes to the open app", Str(c.Reply(1), "result", "serverInfo", "name") == "fake-live", c.Last);
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"streamed\"}}}");
@@ -1215,7 +1215,7 @@ static class HubTests {
     }
     string busy = folder("busy");
     using (StartFake(fake, busy, "--slow-health 2")) { }
-    using (var c = new ConnectorRun(connector, args("cutworks", busy, false, ""))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", busy, false, ""))) {
       var clock = Stopwatch.StartNew();
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"busy\"}}}");
       var waited = c.Reply(1, 45000);
@@ -1223,7 +1223,7 @@ static class HubTests {
         && clock.Elapsed.TotalSeconds >= 9 && Launches(busy) == 1, clock.Elapsed.TotalSeconds.ToString("0.0") + " s; " + c.Last);
     }
     string slowStart = folder("slow-start");
-    using (var c = new ConnectorRun(connector, args("cutworks", slowStart, false, "--start-delay 36"))) {
+    using (var c = new ConnectorRun(connector, args("clipworks", slowStart, false, "--start-delay 36"))) {
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"first\"}}}");
       var gaveUp = c.Reply(1, 60000);
       c.Send("{\"jsonrpc\":\"2.0\",\"id\":2,\"method\":\"tools/call\",\"params\":{\"name\":\"echo\",\"arguments\":{\"text\":\"second\"}}}");
@@ -1251,8 +1251,8 @@ static class HubTests {
     }
 
     Console.WriteLine("-- Works Connector: the program");
-    using (var c = new ConnectorRun(connector, args("cutworks", closed, false, ""))) Check("an AI app closing stdin straight away ends it", c.Close(5000));
-    using (var c = new ConnectorRun(connector, "--app cutworks")) {
+    using (var c = new ConnectorRun(connector, args("clipworks", closed, false, ""))) Check("an AI app closing stdin straight away ends it", c.Close(5000));
+    using (var c = new ConnectorRun(connector, "--app clipworks")) {
       Check("missing arguments: it says how to call it on stderr and exits", c.P.WaitForExit(5000) && c.P.ExitCode == 2 && WaitUntil(delegate { return c.Errors.Contains("Usage:"); }), c.Errors);
     }
     Check("stdout carries only JSON-RPC messages", ConnectorRun.AllLines.Count > 0 && ConnectorRun.AllLines.TrueForAll(delegate(string l) {
@@ -1312,7 +1312,7 @@ static class HubTests {
     try {
       string at = "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port;
       var client = new ReleaseClient(at, "test") { RetryWait = 0 };
-      return client.Download(new Release { ZipUrl = at + "/CutWorks.zip" }, file, delegate { }, delegate { return false; });
+      return client.Download(new Release { ZipUrl = at + "/ClipWorks.zip" }, file, delegate { }, delegate { return false; });
     } catch (HubException ex) {
       message = ex.Message;
       return null;

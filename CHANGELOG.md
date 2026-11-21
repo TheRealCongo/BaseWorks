@@ -5,7 +5,7 @@
      "## 1.0.1" headings and "- " lines. This note never shows. -->
 
 ## 1.1.0
-- New name: BaseWorks, the launcher for the Works apps: CutWorks, RoadWorks, VoxWorks, LeafWorks and CapWorks.
+- New name: BaseWorks, the launcher for the Works apps: ClipWorks, RoadWorks, VoxWorks, CapWorks and LeafWorks.
 - BaseWorks is now open source, under the MIT licence.
 - It installs and updates the Works apps, and itself, from their releases on GitHub. No account or key is needed.
 - Every download is checked against the checksum published with its release; a release without one is never installed.

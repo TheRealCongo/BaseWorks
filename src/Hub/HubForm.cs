@@ -200,7 +200,7 @@ class HubForm : Form {
 
   public bool CheckDue(DateTime now) { return (now - LastCheck).TotalMinutes >= CheckEvery[Math.Min(failedChecks, CheckEvery.Length - 1)]; }
 
-  // Installing CutWorks first checks this PC and asks which AI models to download with it (the question its own installer
+  // Installing ClipWorks first checks this PC and asks which AI models to download with it (the question its own installer
   // asks). Only models this PC can run can be ticked; CONFIRM starts the download.
   void ChooseModels(AppInfo a) {
     jobs[a.Id] = new Job { Label = "Checking this PC" }; errors.Remove(a.Id);
@@ -215,7 +215,7 @@ class HubForm : Form {
     var rows = new List<ModelRow>();
     foreach (var m in StudioModels.All) {
       var row = new ModelRow { Model = m, Why = StudioModels.WhyNot(m, hw), Here = StudioModels.Here(m, core.StudioModelsDir) };
-      row.On = row.Why == "" && !row.Here;   // what this PC can run starts ticked, as in CutWorks' installer
+      row.On = row.Why == "" && !row.Here;   // what this PC can run starts ticked, as in ClipWorks' installer
       rows.Add(row);
     }
     ask = new Ask { Title = "AI models for " + a.Title, Models = rows, Hw = hw, Yes = "Confirm", No = "Cancel",
@@ -524,7 +524,7 @@ class HubForm : Form {
   // The six Works apps in the order of WORKS-IDENTITY.md; BaseWorks is this window.
   static AppInfo[] SwitcherApps() {
     var list = new List<AppInfo> { Catalog.Hub };
-    foreach (var id in new[] { "cutworks", "roadworks", "voxworks", "capworks", "leafworks" }) list.Add(Catalog.Find(id));
+    foreach (var id in new[] { "clipworks", "roadworks", "voxworks", "capworks", "leafworks" }) list.Add(Catalog.Find(id));
     return list.ToArray();
   }
 
@@ -1004,7 +1004,7 @@ class HubForm : Form {
     Line(g, "Where should BaseWorks keep things?", F(Fonts.UiBold, 24), Theme.Fg, new RectangleF(tx, y + 2, bx + bw - tx, 32));
     Line(g, "Choose once here, and none of the apps will ask.", F(Fonts.Ui, 14), Theme.Muted, new RectangleF(tx, y + 36, bx + bw - tx, 24));
     y += 64 + 26;
-    y = FolderChoice(g, "Your work", setupSuite, "Projects, boards, transcripts, documents and recordings. Each app gets its own folder in here: CutWorks, RoadWorks, VoxWorks, LeafWorks and CapWorks.", "setup:work", delegate { PickFolder(true); }, bx, y, bw);
+    y = FolderChoice(g, "Your work", setupSuite, "Projects, boards, transcripts, documents and recordings. Each app gets its own folder in here: ClipWorks, RoadWorks, VoxWorks, CapWorks and LeafWorks.", "setup:work", delegate { PickFolder(true); }, bx, y, bw);
     y = FolderChoice(g, "The apps", setupApps, "The programs themselves. BaseWorks installs and updates them here and never keeps your work in this folder.", "setup:apps", delegate { PickFolder(false); }, bx, y + 18, bw);
     if (setupError != null) Para(g, setupError, F(Fonts.Ui, 13.5f), Theme.Off, new RectangleF(bx, y + 12, bw, 44), StringAlignment.Near);
     float cw = ButtonWidth(g, "Continue");
@@ -1040,7 +1040,7 @@ class HubForm : Form {
     var apps = new List<string>();
     foreach (var a in Catalog.Apps) if (a.McpName != null && core.IsInstalled(a)) apps.Add(a.Title);
     if (apps.Count == 0) {
-      y += Para(g, "Install CutWorks, RoadWorks, VoxWorks or LeafWorks first, then connect AI apps to them here.", note, Theme.Muted, new RectangleF(x, y, Math.Min(bw, 640), 44), StringAlignment.Near) + 12;
+      y += Para(g, "Install ClipWorks, RoadWorks, VoxWorks or LeafWorks first, then connect AI apps to them here.", note, Theme.Muted, new RectangleF(x, y, Math.Min(bw, 640), 44), StringAlignment.Near) + 12;
     } else {
       Line(g, "Connects", F(Fonts.UiBold, 12.5f), Theme.Dim, new RectangleF(x, y, 70, 20));
       Line(g, string.Join("  ·  ", apps.ToArray()), note, Theme.Fg, new RectangleF(x + 76, y, bw - 76, 20));

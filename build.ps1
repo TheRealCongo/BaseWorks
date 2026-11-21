@@ -1,6 +1,6 @@
 # Builds BaseWorks and its test bench with Windows' own C# compiler (C# 5, .NET Framework 4.x): nothing to install.
 #   build\BaseWorks.exe        the launcher, with Works Connector and the app icons built in
-#   build\WorksConnector.exe   Works Connector, the program AI apps run to reach CutWorks, RoadWorks, VoxWorks and LeafWorks
+#   build\WorksConnector.exe   Works Connector, the program AI apps run to reach ClipWorks, RoadWorks, VoxWorks and LeafWorks
 #                              (BaseWorks carries it inside and writes it out for AI apps; this copy is what goes in)
 #   build\standins\*.exe       the stand-in apps the tests publish on their local release server (test only)
 #   build\FakeApp.exe          a fake AI-enabled app for the connector tests (test only)
@@ -54,12 +54,12 @@ function Icon([string]$app) { return Join-Path $assets "$app\$app.ico" }
 
 $shared = Join-Path $root "src\Shared\Works.cs"
 $hubSources = @($shared) + (Get-ChildItem (Join-Path $root "src\Hub") -Filter *.cs | ForEach-Object FullName)
-$apps = "baseworks", "cutworks", "roadworks", "voxworks", "leafworks", "capworks"
+$apps = "baseworks", "clipworks", "roadworks", "voxworks", "leafworks", "capworks"
 foreach ($app in $apps) { foreach ($f in (Icon $app), (Join-Path $assets "$app\$app-256.png")) { if (-not (Test-Path $f)) { throw "Missing $f" } } }
 
 # Works Connector: a windows-subsystem program (winexe), so it never has a console.
 $connector = Join-Path $build "WorksConnector.exe"
-$versionFile = VersionFile "Works Connector" "Connects AI apps to CutWorks, RoadWorks, VoxWorks and LeafWorks"
+$versionFile = VersionFile "Works Connector" "Connects AI apps to ClipWorks, RoadWorks, VoxWorks and LeafWorks"
 try { Compile "winexe" $connector @($shared, (Join-Path $root "src\Connector\Connector.cs"), $versionFile) }
 finally { Remove-Item $versionFile -ErrorAction SilentlyContinue }
 
@@ -78,7 +78,7 @@ try {
 # Test only from here on. The stand-in names match the Exe of each app in src\Hub\Catalog.cs.
 $standins = Join-Path $build "standins"
 New-Item -ItemType Directory -Force $standins | Out-Null
-foreach ($app in @(@{ Id = "cutworks"; Exe = "CutWorks.exe" }, @{ Id = "roadworks"; Exe = "RoadWorks.exe" }, @{ Id = "voxworks"; Exe = "VoxWorks.exe" },
+foreach ($app in @(@{ Id = "clipworks"; Exe = "ClipWorks.exe" }, @{ Id = "roadworks"; Exe = "RoadWorks.exe" }, @{ Id = "voxworks"; Exe = "VoxWorks.exe" },
                    @{ Id = "leafworks"; Exe = "LeafWorks.exe" }, @{ Id = "capworks"; Exe = "CapWorks.exe" })) {
   Compile "winexe" (Join-Path $standins $app.Exe) @($shared, (Join-Path $root "src\StandIn\StandIn.cs")) @("/win32icon:" + (Icon $app.Id))
 }
